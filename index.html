@@ -101,6 +101,12 @@ tr:hover td{background:rgba(255,255,255,.02)}
 .emptyIcon{font-size:36px;margin-bottom:8px}
 .inputBig{font-size:22px!important;padding:14px 16px!important;border:2px solid var(--accent)!important;text-align:center!important}
 
+.tsCard{background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:10px}
+.tsCardHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.tsGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.tsGrid label{display:block;font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.tsInputCrt{width:100%;padding:8px 10px;background:var(--bg);border:1px solid rgba(240,136,62,.45);border-radius:6px;color:var(--orange);font-size:14px}
+.tsInputCrt:focus{outline:none;border-color:var(--orange)}
 @media(max-width:600px){
   .grid2,.grid3{grid-template-columns:1fr}
   .tsRow{grid-template-columns:70px 1fr 90px}
@@ -207,7 +213,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
           </div>
 
           <div id="inputDetail" style="display:none">
-            <!-- Target Info Row -->
+            <!-- Target Info -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
               <div style="background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:12px 14px">
                 <div style="font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Target (tk)</div>
@@ -216,6 +222,10 @@ tr:hover td{background:rgba(255,255,255,.02)}
               <div style="background:var(--surface2);border:1px solid rgba(63,185,80,.35);border-radius:8px;padding:12px 14px">
                 <div style="font-size:11px;color:var(--green);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Target (Rp)</div>
                 <div style="font-size:18px;font-weight:700;color:var(--green)" id="sdTargetRp">Rp 0</div>
+              </div>
+              <div style="grid-column:1/-1;background:var(--surface2);border:1px solid rgba(240,136,62,.4);border-radius:8px;padding:12px 14px">
+                <div style="font-size:11px;color:var(--orange);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px">Target (Carton)</div>
+                <div style="font-size:18px;font-weight:700;color:var(--orange)" id="sdTargetCrt">0 crt</div>
               </div>
             </div>
 
@@ -236,14 +246,37 @@ tr:hover td{background:rgba(255,255,255,.02)}
               <small style="color:var(--green)">Isi nilai realisasi dalam Rupiah</small>
             </div>
 
-            <!-- Stat boxes -->
+            <!-- Input CARTON & PCS -->
+            <div class="fGroup">
+              <label style="color:var(--orange)">📦 Realisasi Hari Ini (Carton / Pcs)</label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <div>
+                  <input type="number" id="inHiCrt"
+                    style="font-size:18px;padding:12px 16px;border:2px solid rgba(240,136,62,.55);background:var(--surface2);color:var(--orange);border-radius:8px;width:100%;text-align:center"
+                    min="0" step="1" placeholder="0" oninput="recalc()" autocomplete="off" inputmode="numeric">
+                  <small style="color:var(--orange)">Carton (crt)</small>
+                </div>
+                <div>
+                  <input type="number" id="inHiPcs"
+                    style="font-size:18px;padding:12px 16px;border:2px solid rgba(240,136,62,.55);background:var(--surface2);color:var(--orange);border-radius:8px;width:100%;text-align:center"
+                    min="0" step="1" placeholder="0" oninput="recalc()" autocomplete="off" inputmode="numeric">
+                  <small style="color:var(--orange)">Pcs</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Ringkasan otomatis -->
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
               <div class="statBox"><div class="statLabel">Hari Ini (tk)</div><div class="statVal green" id="sdHi">0</div></div>
               <div class="statBox" style="border-color:rgba(63,185,80,.3)"><div class="statLabel" style="color:var(--green)">Hari Ini (Rp)</div><div class="statVal green" id="sdHiRp">Rp 0</div></div>
             </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
               <div class="statBox"><div class="statLabel">MTD (tk)</div><div class="statVal" id="sdMtd">0</div></div>
               <div class="statBox" style="border-color:rgba(63,185,80,.3)"><div class="statLabel" style="color:var(--green)">MTD (Rp)</div><div class="statVal green" id="sdMtdRp">Rp 0</div></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px">
+              <div class="statBox" style="border-color:rgba(240,136,62,.35)"><div class="statLabel" style="color:var(--orange)">Hari Ini (crt-pcs)</div><div class="statVal orange" id="sdHiCrt">(0-0)</div></div>
+              <div class="statBox" style="border-color:rgba(240,136,62,.35)"><div class="statLabel" style="color:var(--orange)">MTD (crt-pcs)</div><div class="statVal orange" id="sdMtdCrt">(0-0)</div></div>
             </div>
             <div class="statBox" style="margin-bottom:16px">
               <div class="statLabel">Pencapaian</div>
@@ -443,6 +476,8 @@ function load(){
   };
   if(!D.salesPwd) D.salesPwd='salesman123';
   if(!D.superUser) D.superUser='SPV';
+  if(!D.targetsCrt) D.targetsCrt={};
+  if(!D.targetsIsi) D.targetsIsi={};
   if(!D.targetsRp) D.targetsRp={};
 }
 function save(){localStorage.setItem(KEY,JSON.stringify(D));}
@@ -588,8 +623,10 @@ function onItemChange(){
   document.getElementById('noItemMsg').style.display='none';
   const date=document.getElementById('inDate').value;
   const ex=D.reports.find(r=>r.code===ME.code&&r.itemId===itemId&&r.date===date);
-  document.getElementById('inHi').value  = ex ? ex.hi   : '';
-  document.getElementById('inHiRp').value= ex ? (ex.hiRp||'') : '';
+  document.getElementById('inHi').value    = ex ? ex.hi : '';
+  document.getElementById('inHiRp').value  = ex ? (ex.hiRp||'') : '';
+  document.getElementById('inHiCrt').value = ex ? (ex.hiCrt||'') : '';
+  document.getElementById('inHiPcs').value = ex ? (ex.hiPcs||'') : '';
   recalc();
   setTimeout(()=>document.getElementById('inHi').focus(),100);
 }
@@ -613,21 +650,33 @@ function getMTDRp(itemId,currentDate){
 function recalc(){
   const itemId=document.getElementById('inItem').value;
   if(!itemId) return;
-  const hi      = parseFloat(document.getElementById('inHi').value)||0;
-  const hiRp    = parseFloat(document.getElementById('inHiRp').value)||0;
-  const target  = getMyTarget(itemId);
-  const targetRp= getMyTargetRp(itemId);
-  const date    = document.getElementById('inDate').value;
-  const mtd     = getMTD(itemId,date)+hi;
-  const mtdRp   = getMTDRp(itemId,date)+hiRp;
-  const pct     = target>0?(mtd/target*100).toFixed(1):0;
+  const hi       = parseFloat(document.getElementById('inHi').value)||0;
+  const hiRp     = parseFloat(document.getElementById('inHiRp').value)||0;
+  const hiCrt    = parseFloat(document.getElementById('inHiCrt').value)||0;
+  const hiPcs    = parseFloat(document.getElementById('inHiPcs').value)||0;
+  const target   = getMyTarget(itemId);
+  const targetRp = getMyTargetRp(itemId);
+  const targetCrt= getMyTargetCrt(itemId);
+  const isi      = getMyIsi(itemId);
+  const date     = document.getElementById('inDate').value;
+  const mtd      = getMTD(itemId,date)+hi;
+  const mtdRp    = getMTDRp(itemId,date)+hiRp;
+  const prev     = getMTDCP(itemId,date);
+  const hiCP     = normCP(hiCrt,hiPcs,isi);
+  const mtdCP    = normCP(prev.crt+hiCrt,prev.pcs+hiPcs,isi);
+  const pct      = target>0?(mtd/target*100).toFixed(1):0;
 
-  document.getElementById('sdTarget').textContent  = target.toLocaleString('id-ID');
+  document.getElementById('sdTarget').textContent   = target.toLocaleString('id-ID');
   document.getElementById('sdTargetRp').textContent = targetRp>0?'Rp '+fmtRp(targetRp):'Rp 0';
+  document.getElementById('sdTargetCrt').textContent= targetCrt>0
+    ? targetCrt.toLocaleString('id-ID')+' crt'+(isi>0?' (isi '+isi+' pcs)':'')
+    : '0 crt';
   document.getElementById('sdHi').textContent       = hi.toLocaleString('id-ID');
   document.getElementById('sdHiRp').textContent     = 'Rp '+fmtRp(hiRp);
+  document.getElementById('sdHiCrt').textContent    = fmtCP(hiCP);
   document.getElementById('sdMtd').textContent      = mtd.toLocaleString('id-ID');
   document.getElementById('sdMtdRp').textContent    = 'Rp '+fmtRp(mtdRp);
+  document.getElementById('sdMtdCrt').textContent   = fmtCP(mtdCP);
   document.getElementById('sdPct').textContent      = pct+'%';
 }
 
@@ -637,24 +686,32 @@ function submitLaporan(){
   const hi    = parseFloat(document.getElementById('inHi').value)||0;
   const hiRp  = parseFloat(document.getElementById('inHiRp').value)||0;
   if(!itemId) return toast('Pilih item dulu','err');
+  // pcs yang melebihi isi per carton otomatis dikonversi ke carton
+  const n = normCP(document.getElementById('inHiCrt').value, document.getElementById('inHiPcs').value, getMyIsi(itemId));
   const idx=D.reports.findIndex(r=>r.code===ME.code&&r.itemId===itemId&&r.date===date);
   if(idx>=0){
-    D.reports[idx].hi=hi; D.reports[idx].hiRp=hiRp; D.reports[idx].ts=Date.now();
+    D.reports[idx].hi=hi; D.reports[idx].hiRp=hiRp;
+    D.reports[idx].hiCrt=n.crt; D.reports[idx].hiPcs=n.pcs;
+    D.reports[idx].ts=Date.now();
   } else {
-    D.reports.push({id:uid(),code:ME.code,itemId,date,hi,hiRp,ts:Date.now()});
+    D.reports.push({id:uid(),code:ME.code,itemId,date,hi,hiRp,hiCrt:n.crt,hiPcs:n.pcs,ts:Date.now()});
   }
-  save(); recalc(); toast('Laporan tersimpan!'); autoSync();
+  save();
+  document.getElementById('inHiCrt').value=n.crt||'';
+  document.getElementById('inHiPcs').value=n.pcs||'';
+  recalc(); toast('Laporan tersimpan!'); autoSync();
 }
 
 function resetInput(){
   document.getElementById('inHi').value='';
   document.getElementById('inHiRp').value='';
+  document.getElementById('inHiCrt').value='';
+  document.getElementById('inHiPcs').value='';
   recalc();
 }
 
 function genLaporanSales(){
   const date=document.getElementById('inDate').value;
-  // Ambil semua laporan salesman ini di tanggal yang dipilih
   const repsHariIni=D.reports.filter(r=>r.code===ME.code&&r.date===date);
   if(!repsHariIni.length){
     toast('Submit laporan dulu sebelum generate','err'); return;
@@ -669,22 +726,30 @@ function genLaporanSales(){
   msg+=`${sep}\n`;
 
   repsHariIni.forEach(r=>{
-    const item    = D.items.find(i=>i.id===r.itemId);
-    const target  = getMyTarget(r.itemId);
-    const targetRp= getMyTargetRp(r.itemId);
-    // MTD = akumulasi sebelum hari ini + hari ini
-    const mtdTk   = getMTD(r.itemId, date) + r.hi;
-    const mtdRp   = getMTDRp(r.itemId, date) + (r.hiRp||0);
-    const pct     = target>0?(mtdTk/target*100).toFixed(1):'0.0';
+    const item     = D.items.find(i=>i.id===r.itemId);
+    const target   = getMyTarget(r.itemId);
+    const targetRp = getMyTargetRp(r.itemId);
+    const targetCrt= getMyTargetCrt(r.itemId);
+    const isi      = getMyIsi(r.itemId);
+    const mtdTk    = getMTD(r.itemId, date) + (r.hi||0);
+    const mtdRp    = getMTDRp(r.itemId, date) + (r.hiRp||0);
+    const prev     = getMTDCP(r.itemId, date);
+    const hiCP     = normCP(r.hiCrt,r.hiPcs,isi);
+    const mtdCP    = normCP(prev.crt+(r.hiCrt||0),prev.pcs+(r.hiPcs||0),isi);
+    const pct      = target>0?(mtdTk/target*100).toFixed(1):'0.0';
+    const pakaiCrt = targetCrt>0||hiCP.crt>0||hiCP.pcs>0||mtdCP.crt>0||mtdCP.pcs>0;
 
     msg+=`\n${item?.name||'-'}\n`;
     msg+=`${sep2}\n`;
     msg+=`- Target  : ${target.toLocaleString('id-ID')} tk\n`;
     if(targetRp>0) msg+=`- Target  : Rp ${fmtRp(targetRp)}\n`;
+    if(targetCrt>0) msg+=`- Target  : ${targetCrt.toLocaleString('id-ID')} crt\n`;
     msg+=`- Hi      : ${(r.hi||0).toLocaleString('id-ID')} tk\n`;
     msg+=`- Hi      : Rp ${fmtRp(r.hiRp||0)}\n`;
+    if(pakaiCrt) msg+=`- Hi      : ${fmtCP(hiCP)}\n`;
     msg+=`- MTD     : ${mtdTk.toLocaleString('id-ID')} tk\n`;
     msg+=`- MTD     : Rp ${fmtRp(mtdRp)}\n`;
+    if(pakaiCrt) msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
     msg+=`${sep2}\n`;
   });
@@ -698,17 +763,19 @@ function renderSalesHistory(){
   const reps=D.reports.filter(r=>r.code===ME.code).sort((a,b)=>b.date.localeCompare(a.date));
   const el=document.getElementById('salesHistory');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Belum ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Aksi</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Aksi</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
     const hiRp  =r.hiRp||0;
+    const cp    =normCP(r.hiCrt,r.hiPcs,getIsiFor(r.code,r.itemId));
     h+=`<tr>
       <td>${r.date}</td>
       <td>${item?.name||'-'}</td>
       <td class="tdAccent">${target}</td>
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
+      <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
       <td><button class="btn btn-red" onclick="delReport('${r.id}')">🗑️</button></td>
     </tr>`;
   });
@@ -779,23 +846,27 @@ function renderTargetSettings(){
       <div style="padding:8px 12px;background:var(--surface2);border-radius:6px;border-left:3px solid var(--accent);margin-bottom:10px">
         <strong>📦 ${item.name}</strong>
         <span style="color:var(--muted);font-size:12px"> · Berlaku: ${fmtDate(item.date)}</span>
-      </div>
-      <div style="display:grid;grid-template-columns:80px 1fr 1fr 110px;gap:8px;padding:6px 10px;margin-bottom:4px">
-        <div style="font-size:11px;color:var(--muted);font-weight:700"></div>
-        <div style="font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.4px">Target (tk)</div>
-        <div style="font-size:11px;color:var(--green);font-weight:700;text-transform:uppercase;letter-spacing:.4px">Target (Rp)</div>
-        <div></div>
       </div>`;
     D.salesman.forEach(code=>{
-      const key    = code+'_'+item.id;
-      const valTk  = D.targets[key]||'';
-      const valRp  = D.targetsRp ? (D.targetsRp[key]||'') : '';
-      h+=`<div class="tsRow">
-        <div class="tsCode">${code}</div>
-        <input class="tsInput" type="number" id="t_${key}" value="${valTk}" placeholder="tk" min="0" step="0.1">
-        <input class="tsInputRp" type="number" id="r_${key}" value="${valRp}" placeholder="Rp" min="0" step="1000">
-        <button class="btn btn-green" style="padding:8px 10px;font-size:12px"
-          onclick="saveTarget('${key}','${code}','${item.id}','${item.name}')">Simpan</button>
+      const key   = code+'_'+item.id;
+      const valTk = D.targets[key]||'';
+      const valRp = D.targetsRp?(D.targetsRp[key]||''):'';
+      const valCrt= D.targetsCrt?(D.targetsCrt[key]||''):'';
+      const valIsi= D.targetsIsi?(D.targetsIsi[key]||''):'';
+      h+=`<div class="tsCard">
+        <div class="tsCardHead"><div class="tsCode">${code}</div></div>
+        <div class="tsGrid">
+          <div><label>Target (tk)</label>
+            <input class="tsInput" type="number" id="t_${key}" value="${valTk}" placeholder="tk" min="0" step="0.1" inputmode="decimal"></div>
+          <div><label style="color:var(--green)">Target (Rp)</label>
+            <input class="tsInputRp" type="number" id="r_${key}" value="${valRp}" placeholder="Rp" min="0" step="1000" inputmode="decimal"></div>
+          <div><label style="color:var(--orange)">Target (Carton)</label>
+            <input class="tsInputCrt" type="number" id="c_${key}" value="${valCrt}" placeholder="Carton" min="0" step="1" inputmode="decimal"></div>
+          <div><label style="color:var(--orange)">Isi per Carton (pcs)</label>
+            <input class="tsInputCrt" type="number" id="i_${key}" value="${valIsi}" placeholder="Pcs / carton" min="1" step="1" inputmode="numeric"></div>
+        </div>
+        <button class="btn btn-green" style="width:100%;padding:9px 10px;font-size:13px"
+          onclick="saveTarget('${key}','${code}','${item.id}','${item.name}')">Simpan ${code}</button>
       </div>`;
     });
     h+=`<button class="btn btn-ghost" style="font-size:12px;padding:7px 14px;margin-top:6px"
@@ -807,31 +878,47 @@ function renderTargetSettings(){
 function saveTarget(key,code,itemId,itemName){
   const valTk = parseFloat(document.getElementById('t_'+key).value);
   const valRp = parseFloat(document.getElementById('r_'+key).value);
+  const valCrt= parseFloat(document.getElementById('c_'+key).value);
+  const valIsi= parseFloat(document.getElementById('i_'+key).value);
   if(isNaN(valTk)||valTk<0){toast('Nilai tk tidak valid','err');return;}
-  D.targets[key]=valTk;
+  if(valCrt>0 && !(valIsi>0)){toast('Isi per carton (pcs) wajib diisi untuk target carton','err');return;}
   if(!D.targetsRp) D.targetsRp={};
+  if(!D.targetsCrt) D.targetsCrt={};
+  if(!D.targetsIsi) D.targetsIsi={};
+  D.targets[key]=valTk;
   if(!isNaN(valRp)&&valRp>=0) D.targetsRp[key]=valRp;
+  if(!isNaN(valCrt)&&valCrt>=0) D.targetsCrt[key]=valCrt;
+  if(valIsi>0) D.targetsIsi[key]=valIsi;
   save();
   const rpStr = (!isNaN(valRp)&&valRp>0) ? ' | Rp '+fmtRp(valRp) : '';
-  toast(`${code} - ${itemName}: ${valTk} tk${rpStr}`);
+  const crtStr= (valCrt>0) ? ' | '+valCrt+' crt (isi '+valIsi+')' : '';
+  toast(`${code} - ${itemName}: ${valTk} tk${rpStr}${crtStr}`);
   if(D.scriptUrl) postToSheets('sync_target',D).catch(()=>{});
 }
 
 function saveAllForItem(itemId){
   const item=D.items.find(i=>i.id===itemId);
   if(!D.targetsRp) D.targetsRp={};
-  let count=0;
+  if(!D.targetsCrt) D.targetsCrt={};
+  if(!D.targetsIsi) D.targetsIsi={};
+  let count=0; const noIsi=[];
   D.salesman.forEach(code=>{
     const key=code+'_'+itemId;
     const elTk=document.getElementById('t_'+key);
-    const elRp=document.getElementById('r_'+key);
     if(!elTk) return;
-    const vTk=parseFloat(elTk.value);
-    const vRp=parseFloat(elRp?.value);
+    const vTk =parseFloat(elTk.value);
+    const vRp =parseFloat(document.getElementById('r_'+key)?.value);
+    const vCrt=parseFloat(document.getElementById('c_'+key)?.value);
+    const vIsi=parseFloat(document.getElementById('i_'+key)?.value);
+    if(vCrt>0 && !(vIsi>0)){ noIsi.push(code); return; }
     if(!isNaN(vTk)&&vTk>=0){ D.targets[key]=vTk; count++; }
-    if(!isNaN(vRp)&&vRp>=0){ D.targetsRp[key]=vRp; }
+    if(!isNaN(vRp)&&vRp>=0) D.targetsRp[key]=vRp;
+    if(!isNaN(vCrt)&&vCrt>=0) D.targetsCrt[key]=vCrt;
+    if(vIsi>0) D.targetsIsi[key]=vIsi;
   });
-  save();toast(`${count} target ${item?.name} disimpan!`);
+  save();
+  if(noIsi.length) toast('Isi per carton belum diisi: '+noIsi.join(', '),'err');
+  else toast(`${count} target ${item?.name} disimpan!`);
   if(D.scriptUrl) postToSheets('sync_target',D).catch(()=>{});
 }
 
@@ -874,19 +961,21 @@ function loadReport(){
   if(code) reps=reps.filter(r=>r.code===code);
   const el=document.getElementById('reportTable');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Tidak ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
     const pct   =target>0?(r.hi/target*100).toFixed(1):'0.0';
     const time  =r.ts?new Date(r.ts).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}):'-';
     const hiRp  =r.hiRp||0;
+    const cp    =normCP(r.hiCrt,r.hiPcs,getIsiFor(r.code,r.itemId));
     h+=`<tr>
       <td class="tdAccent">${r.code}</td>
       <td>${item?.name||'-'}</td>
       <td>${target}</td>
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
+      <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
       <td class="tdGreen">${pct}%</td>
       <td style="color:var(--muted)">${time}</td>
     </tr>`;
@@ -897,7 +986,6 @@ function loadReport(){
 
 function genRingkasanSuper(){
   const date=document.getElementById('rDate').value;
-  // Ambil semua laporan dalam periode (bukan hanya tanggal filter)
   const ps=D.periodStart||date, pe=D.periodEnd||date;
   const allReps=D.reports.filter(r=>r.date>=ps&&r.date<=pe);
   if(!allReps.length){toast('Tidak ada laporan dalam periode ini','err');return;}
@@ -910,43 +998,58 @@ function genRingkasanSuper(){
   msg+=`Supervisor : ${D.superUser||'SPV'}\n`;
   msg+=`${sep}\n`;
 
-  // Kelompokkan per item/produk — simpan full report reference
   const perItem={};
   allReps.forEach(r=>{
-    const item=D.items.find(i=>i.id===r.itemId);
-    const itemName=item?.name||'-';
-    const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
     if(!perItem[r.itemId]){
-      perItem[r.itemId]={id:r.itemId,name:itemName,totalTarget:0,totalHi:0,reps:[]};
+      const it=D.items.find(i=>i.id===r.itemId);
+      perItem[r.itemId]={id:r.itemId,name:it?.name||'-',reps:[]};
     }
-    perItem[r.itemId].totalTarget+=target;
-    perItem[r.itemId].totalHi+=r.hi;
-    // simpan full data termasuk hiRp
-    perItem[r.itemId].reps.push({code:r.code,target,hi:r.hi,hiRp:r.hiRp||0,date:r.date});
+    perItem[r.itemId].reps.push(r);
   });
 
+  const sum=(arr,f)=>arr.reduce((s,r)=>s+(r[f]||0),0);
+
   Object.values(perItem).forEach(item=>{
-    const mtdReps = item.reps.filter(r=>r.date<=date);
-    const hiReps  = item.reps.filter(r=>r.date===date);
-    const mtd     = mtdReps.reduce((s,r)=>s+r.hi,0);
-    const mtdRp   = mtdReps.reduce((s,r)=>s+r.hiRp,0);
-    const hi      = hiReps.reduce((s,r)=>s+r.hi,0);
-    const hiRp    = hiReps.reduce((s,r)=>s+r.hiRp,0);
-    const pct     = item.totalTarget>0?(mtd/item.totalTarget*100).toFixed(1):'0.0';
-    // Total target Rp: jumlah dari semua salesman unik di item ini
-    const codesInItem=[...new Set(item.reps.map(r=>r.code))];
-    const totalRp=codesInItem.reduce((s,code)=>{
-      return s+(parseFloat(D.targetsRp?.[code+'_'+item.id])||0);
-    },0);
+    // target dihitung sekali per salesman (bukan per laporan)
+    const codes=[...new Set(item.reps.map(r=>r.code))];
+    const tgt=(map)=>codes.reduce((s,c)=>s+(parseFloat(map?.[c+'_'+item.id])||0),0);
+    const totalTarget=tgt(D.targets);
+    const totalRp    =tgt(D.targetsRp);
+    const totalCrt   =tgt(D.targetsCrt);
+
+    const mtdReps=item.reps.filter(r=>r.date<=date);
+    const hiReps =item.reps.filter(r=>r.date===date);
+    const mtd=sum(mtdReps,'hi'), mtdRp=sum(mtdReps,'hiRp');
+    const hi =sum(hiReps,'hi'),  hiRp =sum(hiReps,'hiRp');
+    const pct=totalTarget>0?(mtd/totalTarget*100).toFixed(1):'0.0';
+
+    // carton-pcs: konversi ke total pcs per salesman (isi masing-masing), lalu kembalikan ke crt-pcs
+    const refIsi=getRefIsi(item.id);
+    const aggCP=(arr)=>{
+      let c=0,p=0,tp=0;
+      arr.forEach(r=>{
+        const isi=getIsiFor(r.code,item.id)||refIsi;
+        c+=(r.hiCrt||0); p+=(r.hiPcs||0);
+        tp+=(r.hiCrt||0)*isi+(r.hiPcs||0);
+      });
+      if(refIsi>0) return {crt:Math.floor(tp/refIsi),pcs:tp%refIsi};
+      return {crt:c,pcs:p};
+    };
+    const hiCP =aggCP(hiReps);
+    const mtdCP=aggCP(mtdReps);
+    const pakaiCrt=totalCrt>0||hiCP.crt>0||hiCP.pcs>0||mtdCP.crt>0||mtdCP.pcs>0;
 
     msg+=`\n${item.name}\n`;
     msg+=`${sep2}\n`;
-    msg+=`- Target  : ${item.totalTarget.toLocaleString('id-ID')} tk\n`;
-    if(totalRp>0) msg+=`- Target  : Rp ${fmtRp(totalRp)}\n`;
+    msg+=`- Target  : ${totalTarget.toLocaleString('id-ID')} tk\n`;
+    if(totalRp>0)  msg+=`- Target  : Rp ${fmtRp(totalRp)}\n`;
+    if(totalCrt>0) msg+=`- Target  : ${totalCrt.toLocaleString('id-ID')} crt\n`;
     msg+=`- Hi      : ${hi.toLocaleString('id-ID')} tk\n`;
     msg+=`- Hi      : Rp ${fmtRp(hiRp)}\n`;
+    if(pakaiCrt)   msg+=`- Hi      : ${fmtCP(hiCP)}\n`;
     msg+=`- MTD     : ${mtd.toLocaleString('id-ID')} tk\n`;
     msg+=`- MTD     : Rp ${fmtRp(mtdRp)}\n`;
+    if(pakaiCrt)   msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
     msg+=`${sep2}\n`;
   });
@@ -1029,6 +1132,33 @@ async function postToSheets(action,data){
 async function autoSync(){
   if(!D.scriptUrl) return;
   try{await postToSheets('sync_report',D);}catch(_){}
+}
+
+function getIsiFor(code,itemId){return parseFloat(D.targetsIsi?.[code+'_'+itemId])||0;}
+
+function getRefIsi(itemId){
+  for(const c of D.salesman){const v=getIsiFor(c,itemId);if(v>0)return v;}
+  return 0;
+}
+
+function normCP(crt,pcs,isi){
+  crt=parseFloat(crt)||0; pcs=parseFloat(pcs)||0;
+  if(isi>0){crt+=Math.floor(pcs/isi);pcs=pcs%isi;}
+  return {crt:crt,pcs:pcs};
+}
+
+function fmtCP(o){return '('+o.crt+'-'+o.pcs+')';}
+
+function getMyTargetCrt(itemId){return parseFloat(D.targetsCrt?.[ME.code+'_'+itemId])||0;}
+
+function getMyIsi(itemId){return getIsiFor(ME.code,itemId);}
+
+function getMTDCP(itemId,currentDate){
+  const rs=D.reports.filter(r=>
+    r.code===ME.code&&r.itemId===itemId&&
+    r.date>=(D.periodStart||'')&&r.date<currentDate
+  );
+  return {crt:rs.reduce((s,r)=>s+(r.hiCrt||0),0),pcs:rs.reduce((s,r)=>s+(r.hiPcs||0),0)};
 }
 
 function fmtRp(n){
