@@ -280,11 +280,18 @@ tr:hover td{background:rgba(255,255,255,.02)}
             </div>
             <!-- Input SISA STOK -->
             <div class="fGroup">
-              <label style="color:var(--red)">📦 Sisa Stok Produk (tk) *wajib diisi</label>
-              <input type="number" id="inStok"
-                style="font-size:18px;padding:12px 16px;border:2px solid rgba(248,81,73,.55);background:var(--surface2);color:var(--red);border-radius:8px;width:100%"
-                min="0" step="0.1" placeholder="0" oninput="recalc()" autocomplete="off" inputmode="decimal">
-              <small style="color:var(--red)">Isi sisa stok produk ini saat ini</small>
+              <label style="color:var(--red)">📦 Sisa Stok Produk (di Gudang) *wajib diisi</label>
+              <div style="display:flex;gap:10px;align-items:stretch">
+                <input type="number" id="inStok"
+                  style="font-size:18px;padding:12px 16px;border:2px solid rgba(248,81,73,.55);background:var(--surface2);color:var(--red);border-radius:8px;flex:1;min-width:0"
+                  min="0" step="0.1" placeholder="0" oninput="recalc()" autocomplete="off" inputmode="decimal">
+                <select id="inStokKosong" onchange="onStokKosongChange()"
+                  style="font-size:14px;padding:12px 10px;border:2px solid rgba(248,81,73,.55);background:var(--surface2);color:var(--red);border-radius:8px;width:120px">
+                  <option value="">Jumlah</option>
+                  <option value="KOSONG">KOSONG</option>
+                </select>
+              </div>
+              <small style="color:var(--red)">Isi sisa stok produk di gudang saat ini, atau pilih "KOSONG" jika stok habis</small>
             </div>
 
             <div class="statBox" style="margin-bottom:16px">
@@ -636,9 +643,34 @@ function onItemChange(){
   document.getElementById('inHiRp').value  = ex ? (ex.hiRp||'') : '';
   document.getElementById('inHiCrt').value = ex ? (ex.hiCrt||'') : '';
   document.getElementById('inHiPcs').value = ex ? (ex.hiPcs||'') : '';
-  document.getElementById('inStok').value  = ex ? (ex.stok??'') : '';
+  if(ex && ex.stok==='KOSONG'){
+    document.getElementById('inStokKosong').value='KOSONG';
+    document.getElementById('inStok').value='';
+    document.getElementById('inStok').disabled=true;
+  } else {
+    document.getElementById('inStokKosong').value='';
+    document.getElementById('inStok').disabled=false;
+    document.getElementById('inStok').value = ex ? (ex.stok??'') : '';
+  }
   recalc();
   setTimeout(()=>document.getElementById('inHi').focus(),100);
+}
+
+function onStokKosongChange(){
+  const sel=document.getElementById('inStokKosong').value;
+  const stokInput=document.getElementById('inStok');
+  if(sel==='KOSONG'){
+    stokInput.value='';
+    stokInput.disabled=true;
+  } else {
+    stokInput.disabled=false;
+  }
+}
+
+function fmtStok(v){
+  if(v==='KOSONG') return 'KOSONG';
+  const n=parseFloat(v);
+  return isNaN(n)?'-':n.toLocaleString('id-ID');
 }
 
 function getMyTarget(itemId){return parseFloat(D.targets[ME.code+'_'+itemId])||0;}
@@ -695,11 +727,17 @@ function submitLaporan(){
   const itemId= document.getElementById('inItem').value;
   const hi    = parseFloat(document.getElementById('inHi').value)||0;
   const hiRp  = parseFloat(document.getElementById('inHiRp').value)||0;
-  const stokEl= document.getElementById('inStok');
-  const stokVal= stokEl.value;
+  const stokKosong= document.getElementById('inStokKosong').value;
+  const stokVal   = document.getElementById('inStok').value;
   if(!itemId) return toast('Pilih item dulu','err');
-  if(stokVal===''||isNaN(parseFloat(stokVal))||parseFloat(stokVal)<0) return toast('Sisa Stok Produk wajib diisi','err');
-  const stok=parseFloat(stokVal);
+  let stok;
+  if(stokKosong==='KOSONG'){
+    stok='KOSONG';
+  } else if(stokVal===''||isNaN(parseFloat(stokVal))||parseFloat(stokVal)<0){
+    return toast('Sisa Stok Produk (di Gudang) wajib diisi','err');
+  } else {
+    stok=parseFloat(stokVal);
+  }
   // pcs yang melebihi isi per carton otomatis dikonversi ke carton
   const n = normCP(document.getElementById('inHiCrt').value, document.getElementById('inHiPcs').value, getMyIsi(itemId));
   const idx=D.reports.findIndex(r=>r.code===ME.code&&r.itemId===itemId&&r.date===date);
@@ -723,6 +761,8 @@ function resetInput(){
   document.getElementById('inHiCrt').value='';
   document.getElementById('inHiPcs').value='';
   document.getElementById('inStok').value='';
+  document.getElementById('inStok').disabled=false;
+  document.getElementById('inStokKosong').value='';
   recalc();
 }
 
@@ -767,7 +807,7 @@ function genLaporanSales(){
     msg+=`- MTD     : Rp ${fmtRp(mtdRp)}\n`;
     if(pakaiCrt) msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
-    msg+=`- Sisa Stok : ${(r.stok||0).toLocaleString('id-ID')} tk\n`;
+    msg+=`- Sisa Stok (di Gudang) : ${fmtStok(r.stok)}${r.stok==='KOSONG'?'':' tk'}\n`;
     msg+=`${sep2}\n`;
   });
 
@@ -780,7 +820,7 @@ function renderSalesHistory(){
   const reps=D.reports.filter(r=>r.code===ME.code).sort((a,b)=>b.date.localeCompare(a.date));
   const el=document.getElementById('salesHistory');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Belum ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok</th><th>Aksi</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok (di Gudang)</th><th>Aksi</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
@@ -793,7 +833,7 @@ function renderSalesHistory(){
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
       <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
-      <td style="color:var(--red)">${r.stok!=null?r.stok:'-'}</td>
+      <td style="color:var(--red)">${fmtStok(r.stok)}</td>
       <td><button class="btn btn-red" onclick="delReport('${r.id}')">🗑️</button></td>
     </tr>`;
   });
@@ -979,7 +1019,7 @@ function loadReport(){
   if(code) reps=reps.filter(r=>r.code===code);
   const el=document.getElementById('reportTable');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Tidak ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok (di Gudang)</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
@@ -994,7 +1034,7 @@ function loadReport(){
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
       <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
-      <td style="color:var(--red)">${r.stok!=null?r.stok:'-'}</td>
+      <td style="color:var(--red)">${fmtStok(r.stok)}</td>
       <td class="tdGreen">${pct}%</td>
       <td style="color:var(--muted)">${time}</td>
     </tr>`;
@@ -1071,7 +1111,7 @@ function genRingkasanSuper(){
     if(pakaiCrt)   msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
     const latestStok=item.reps.slice().sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts)).pop();
-    msg+=`- Sisa Stok : ${(latestStok?.stok||0).toLocaleString('id-ID')} tk\n`;
+    msg+=`- Sisa Stok (di Gudang) : ${fmtStok(latestStok?.stok)}${latestStok?.stok==='KOSONG'?'':' tk'}\n`;
     msg+=`${sep2}\n`;
   });
 
