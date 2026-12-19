@@ -278,6 +278,15 @@ tr:hover td{background:rgba(255,255,255,.02)}
               <div class="statBox" style="border-color:rgba(240,136,62,.35)"><div class="statLabel" style="color:var(--orange)">Hari Ini (crt-pcs)</div><div class="statVal orange" id="sdHiCrt">(0-0)</div></div>
               <div class="statBox" style="border-color:rgba(240,136,62,.35)"><div class="statLabel" style="color:var(--orange)">MTD (crt-pcs)</div><div class="statVal orange" id="sdMtdCrt">(0-0)</div></div>
             </div>
+            <!-- Input SISA STOK -->
+            <div class="fGroup">
+              <label style="color:var(--red)">📦 Sisa Stok Produk (tk) *wajib diisi</label>
+              <input type="number" id="inStok"
+                style="font-size:18px;padding:12px 16px;border:2px solid rgba(248,81,73,.55);background:var(--surface2);color:var(--red);border-radius:8px;width:100%"
+                min="0" step="0.1" placeholder="0" oninput="recalc()" autocomplete="off" inputmode="decimal">
+              <small style="color:var(--red)">Isi sisa stok produk ini saat ini</small>
+            </div>
+
             <div class="statBox" style="margin-bottom:16px">
               <div class="statLabel">Pencapaian</div>
               <div class="statVal orange" id="sdPct">0%</div>
@@ -627,6 +636,7 @@ function onItemChange(){
   document.getElementById('inHiRp').value  = ex ? (ex.hiRp||'') : '';
   document.getElementById('inHiCrt').value = ex ? (ex.hiCrt||'') : '';
   document.getElementById('inHiPcs').value = ex ? (ex.hiPcs||'') : '';
+  document.getElementById('inStok').value  = ex ? (ex.stok??'') : '';
   recalc();
   setTimeout(()=>document.getElementById('inHi').focus(),100);
 }
@@ -685,16 +695,21 @@ function submitLaporan(){
   const itemId= document.getElementById('inItem').value;
   const hi    = parseFloat(document.getElementById('inHi').value)||0;
   const hiRp  = parseFloat(document.getElementById('inHiRp').value)||0;
+  const stokEl= document.getElementById('inStok');
+  const stokVal= stokEl.value;
   if(!itemId) return toast('Pilih item dulu','err');
+  if(stokVal===''||isNaN(parseFloat(stokVal))||parseFloat(stokVal)<0) return toast('Sisa Stok Produk wajib diisi','err');
+  const stok=parseFloat(stokVal);
   // pcs yang melebihi isi per carton otomatis dikonversi ke carton
   const n = normCP(document.getElementById('inHiCrt').value, document.getElementById('inHiPcs').value, getMyIsi(itemId));
   const idx=D.reports.findIndex(r=>r.code===ME.code&&r.itemId===itemId&&r.date===date);
   if(idx>=0){
     D.reports[idx].hi=hi; D.reports[idx].hiRp=hiRp;
     D.reports[idx].hiCrt=n.crt; D.reports[idx].hiPcs=n.pcs;
+    D.reports[idx].stok=stok;
     D.reports[idx].ts=Date.now();
   } else {
-    D.reports.push({id:uid(),code:ME.code,itemId,date,hi,hiRp,hiCrt:n.crt,hiPcs:n.pcs,ts:Date.now()});
+    D.reports.push({id:uid(),code:ME.code,itemId,date,hi,hiRp,hiCrt:n.crt,hiPcs:n.pcs,stok,ts:Date.now()});
   }
   save();
   document.getElementById('inHiCrt').value=n.crt||'';
@@ -707,6 +722,7 @@ function resetInput(){
   document.getElementById('inHiRp').value='';
   document.getElementById('inHiCrt').value='';
   document.getElementById('inHiPcs').value='';
+  document.getElementById('inStok').value='';
   recalc();
 }
 
@@ -751,6 +767,7 @@ function genLaporanSales(){
     msg+=`- MTD     : Rp ${fmtRp(mtdRp)}\n`;
     if(pakaiCrt) msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
+    msg+=`- Sisa Stok : ${(r.stok||0).toLocaleString('id-ID')} tk\n`;
     msg+=`${sep2}\n`;
   });
 
@@ -763,7 +780,7 @@ function renderSalesHistory(){
   const reps=D.reports.filter(r=>r.code===ME.code).sort((a,b)=>b.date.localeCompare(a.date));
   const el=document.getElementById('salesHistory');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Belum ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Aksi</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Tanggal</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok</th><th>Aksi</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
@@ -776,6 +793,7 @@ function renderSalesHistory(){
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
       <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
+      <td style="color:var(--red)">${r.stok!=null?r.stok:'-'}</td>
       <td><button class="btn btn-red" onclick="delReport('${r.id}')">🗑️</button></td>
     </tr>`;
   });
@@ -961,7 +979,7 @@ function loadReport(){
   if(code) reps=reps.filter(r=>r.code===code);
   const el=document.getElementById('reportTable');
   if(!reps.length){el.innerHTML='<div class="empty"><div class="emptyIcon">📭</div>Tidak ada laporan</div>';return;}
-  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
+  let h='<div class="tableWrap"><table><thead><tr><th>Salesman</th><th>Item</th><th>Target tk</th><th>Hi (tk)</th><th>Hi (Rp)</th><th>Hi (crt-pcs)</th><th>Sisa Stok</th><th>Pct</th><th>Waktu</th></tr></thead><tbody>';
   reps.forEach(r=>{
     const item  =D.items.find(i=>i.id===r.itemId);
     const target=parseFloat(D.targets[r.code+'_'+r.itemId])||0;
@@ -976,6 +994,7 @@ function loadReport(){
       <td class="tdGreen">${r.hi}</td>
       <td style="color:var(--green)">${hiRp>0?'Rp '+fmtRp(hiRp):'-'}</td>
       <td style="color:var(--orange)">${(r.hiCrt||r.hiPcs)?fmtCP(cp):'-'}</td>
+      <td style="color:var(--red)">${r.stok!=null?r.stok:'-'}</td>
       <td class="tdGreen">${pct}%</td>
       <td style="color:var(--muted)">${time}</td>
     </tr>`;
@@ -1051,6 +1070,8 @@ function genRingkasanSuper(){
     msg+=`- MTD     : Rp ${fmtRp(mtdRp)}\n`;
     if(pakaiCrt)   msg+=`- MTD     : ${fmtCP(mtdCP)}\n`;
     msg+=`- ${pct}%\n`;
+    const latestStok=item.reps.slice().sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts)).pop();
+    msg+=`- Sisa Stok : ${(latestStok?.stok||0).toLocaleString('id-ID')} tk\n`;
     msg+=`${sep2}\n`;
   });
 
@@ -1186,36 +1207,6 @@ function buildLoginSelect(){
   document.getElementById('mPeriodStart').value=D.periodStart||today.slice(0,7)+'-01';
   document.getElementById('mPeriodEnd').value=D.periodEnd||new Date(new Date().getFullYear(),new Date().getMonth()+1,0).toISOString().split('T')[0];
   document.getElementById('mItemDate').value=today;
-})();
-</script>
-<!-- ===== TOMBOL MATA PASSWORD (lihat/sembunyikan) — otomatis untuk semua kolom password ===== -->
-<style>
-.eye-wrap{position:relative;display:block;width:100%}
-.eye-wrap > input{padding-right:48px !important;box-sizing:border-box}
-.eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:19px;line-height:1;cursor:pointer;padding:6px 8px;opacity:.75;-webkit-tap-highlight-color:transparent}
-.eye-btn:active{opacity:1}
-</style>
-<script>
-(function(){
-  function pasang(inp){
-    if(inp.getAttribute('data-eye')) return;
-    inp.setAttribute('data-eye','1');
-    var wrap = document.createElement('span'); wrap.className = 'eye-wrap';
-    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'eye-btn';
-    b.setAttribute('aria-label','Lihat password'); b.textContent = '\uD83D\uDC41\uFE0F';
-    b.addEventListener('click', function(e){
-      e.preventDefault();
-      var lihat = inp.type === 'password';
-      inp.type = lihat ? 'text' : 'password';
-      b.textContent = lihat ? '\uD83D\uDE48' : '\uD83D\uDC41\uFE0F';
-      b.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Lihat password');
-    });
-    wrap.appendChild(b);
-  }
-  function semua(){ document.querySelectorAll('input[type=password]').forEach(pasang); }
-  semua();
-  new MutationObserver(semua).observe(document.body, {childList:true, subtree:true});
 })();
 </script>
 </body>
