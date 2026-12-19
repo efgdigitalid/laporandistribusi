@@ -1188,5 +1188,35 @@ function buildLoginSelect(){
   document.getElementById('mItemDate').value=today;
 })();
 </script>
+<!-- ===== TOMBOL MATA PASSWORD (lihat/sembunyikan) — otomatis untuk semua kolom password ===== -->
+<style>
+.eye-wrap{position:relative;display:block;width:100%}
+.eye-wrap > input{padding-right:48px !important;box-sizing:border-box}
+.eye-btn{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:19px;line-height:1;cursor:pointer;padding:6px 8px;opacity:.75;-webkit-tap-highlight-color:transparent}
+.eye-btn:active{opacity:1}
+</style>
+<script>
+(function(){
+  function pasang(inp){
+    if(inp.getAttribute('data-eye')) return;
+    inp.setAttribute('data-eye','1');
+    var wrap = document.createElement('span'); wrap.className = 'eye-wrap';
+    inp.parentNode.insertBefore(wrap, inp); wrap.appendChild(inp);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'eye-btn';
+    b.setAttribute('aria-label','Lihat password'); b.textContent = '\uD83D\uDC41\uFE0F';
+    b.addEventListener('click', function(e){
+      e.preventDefault();
+      var lihat = inp.type === 'password';
+      inp.type = lihat ? 'text' : 'password';
+      b.textContent = lihat ? '\uD83D\uDE48' : '\uD83D\uDC41\uFE0F';
+      b.setAttribute('aria-label', lihat ? 'Sembunyikan password' : 'Lihat password');
+    });
+    wrap.appendChild(b);
+  }
+  function semua(){ document.querySelectorAll('input[type=password]').forEach(pasang); }
+  semua();
+  new MutationObserver(semua).observe(document.body, {childList:true, subtree:true});
+})();
+</script>
 </body>
 </html>
