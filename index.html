@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Laporan Distribusi/Redistribusi/Produk Drive</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 :root{
@@ -1142,55 +1142,121 @@ function genRingkasanSuper(){
   showModal('Ringkasan Laporan — '+fmtDate(date), msg);
 }
 
-function exportExcelSuper(){
+async function exportExcelSuper(){
   const ds=document.getElementById('exDateStart').value;
   const de=document.getElementById('exDateEnd').value||ds;
   if(!ds) return toast('Isi tanggal awal export dulu','err');
   if(ds>de) return toast('Tanggal awal tidak boleh melebihi tanggal akhir','err');
-  if(typeof XLSX==='undefined') return toast('Gagal memuat library Excel, cek koneksi internet','err');
+  if(typeof ExcelJS==='undefined') return toast('Gagal memuat library Excel, cek koneksi internet','err');
 
   const reps=D.reports.filter(r=>r.date>=ds&&r.date<=de);
   if(!reps.length){toast('Tidak ada laporan pada rentang tanggal ini','err');return;}
 
-  const wb=XLSX.utils.book_new();
+  toast('Membuat file Excel...');
+
+  // ── PALET WARNA ELEGAN ──
+  const COL = {
+    headerBg:'FF1B2838',   headerText:'FFFFFFFF',
+    titleBg:'FF0D1B2A',    titleText:'FF58A6FF',
+    subBg:'FF21262D',      subText:'FF8B949E',
+    rowA:'FFFFFFFF',       rowB:'FFF3F6FA',
+    green:'FF0F7B3B',      greenBg:'FFE6F6EC',
+    orange:'FFB85C0A',     orangeBg:'FFFCEEE2',
+    red:'FFB42318',        redBg:'FFFCE9E7',
+    border:'FFD0D7DE'
+  };
+  const thinBorder = { style:'thin', color:{argb:COL.border} };
+  const allBorders  = { top:thinBorder, left:thinBorder, bottom:thinBorder, right:thinBorder };
+
+  function styleHeaderRow(row){
+    row.eachCell(c=>{
+      c.font={bold:true,color:{argb:COL.headerText},size:11};
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.headerBg}};
+      c.alignment={vertical:'middle',horizontal:'center',wrapText:true};
+      c.border=allBorders;
+    });
+    row.height=26;
+  }
+  function styleTitleRows(ws, lastCol){
+    ws.mergeCells(1,1,1,lastCol);
+    const t=ws.getCell(1,1);
+    t.value='LAPORAN DISTRIBUSI/REDISTRIBUSI/PRODUK DRIVE';
+    t.font={bold:true,size:14,color:{argb:COL.titleText}};
+    t.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.titleBg}};
+    t.alignment={vertical:'middle',horizontal:'center'};
+    ws.getRow(1).height=28;
+
+    ws.mergeCells(2,1,2,lastCol);
+    const s=ws.getCell(2,1);
+    const periodeTxt = ds===de ? fmtDateLong(ds) : (fmtDate(ds)+' s/d '+fmtDate(de));
+    s.value='Periode: '+periodeTxt+'   |   Supervisor: '+(D.superUser||'SPV')+'   |   Dicetak: '+new Date().toLocaleString('id-ID');
+    s.font={italic:true,size:10,color:{argb:COL.subText}};
+    s.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.subBg}};
+    s.alignment={vertical:'middle',horizontal:'center'};
+    ws.getRow(2).height=20;
+  }
+
+  const wb=new ExcelJS.Workbook();
+  wb.creator=D.superUser||'SPV';
+  wb.created=new Date();
 
   // ── SHEET 1: DETAIL PER SALESMAN ──
+  const wsDetail=wb.addWorksheet('Detail Per Salesman',{views:[{state:'frozen',ySplit:4}]});
   const detailHead=['Tanggal','Kode Salesman','Item','Target (tk)','Target (Rp)','Target (Carton)',
     'Hi (tk)','Hi (Rp)','Hi (Carton-Pcs)','MTD (tk)','MTD (Rp)','MTD (Carton-Pcs)','Pencapaian (%)','Sisa Stok (di Gudang)'];
-  const detailRows=[detailHead];
+  wsDetail.columns=detailHead.map((h,i)=>({width: i===2?20:16}));
+  styleTitleRows(wsDetail, detailHead.length);
+  wsDetail.addRow([]);
+  const hRowD=wsDetail.addRow(detailHead);
+  styleHeaderRow(hRowD);
 
   const sortedReps=reps.slice().sort((a,b)=> a.date===b.date ? a.code.localeCompare(b.code) : a.date.localeCompare(b.date));
-  sortedReps.forEach(r=>{
+  sortedReps.forEach((r,idx)=>{
     const item=D.items.find(i=>i.id===r.itemId);
     const target   = parseFloat(D.targets?.[r.code+'_'+r.itemId])||0;
     const targetRp = parseFloat(D.targetsRp?.[r.code+'_'+r.itemId])||0;
     const targetCrt= parseFloat(D.targetsCrt?.[r.code+'_'+r.itemId])||0;
     const isi      = getIsiFor(r.code,r.itemId);
-    const mtdTk=D.reports.filter(x=>x.code===r.code&&x.itemId===r.itemId&&x.date>=(D.periodStart||'')&&x.date<=r.date).reduce((s,x)=>s+(x.hi||0),0);
-    const mtdRp=D.reports.filter(x=>x.code===r.code&&x.itemId===r.itemId&&x.date>=(D.periodStart||'')&&x.date<=r.date).reduce((s,x)=>s+(x.hiRp||0),0);
-    const mtdPrev=D.reports.filter(x=>x.code===r.code&&x.itemId===r.itemId&&x.date>=(D.periodStart||'')&&x.date<=r.date);
-    let mc=0,mp=0; mtdPrev.forEach(x=>{const n=normCP(x.hiCrt,x.hiPcs,isi);mc+=n.crt;mp+=n.pcs;});
+    const mtdSet=D.reports.filter(x=>x.code===r.code&&x.itemId===r.itemId&&x.date>=(D.periodStart||'')&&x.date<=r.date);
+    const mtdTk=mtdSet.reduce((s,x)=>s+(x.hi||0),0);
+    const mtdRp=mtdSet.reduce((s,x)=>s+(x.hiRp||0),0);
+    let mc=0,mp=0; mtdSet.forEach(x=>{const n=normCP(x.hiCrt,x.hiPcs,isi);mc+=n.crt;mp+=n.pcs;});
     const mtdCP=normCP(mc,mp,isi);
     const hiCP =normCP(r.hiCrt,r.hiPcs,isi);
-    const pct  =target>0?(mtdTk/target*100).toFixed(1):'0.0';
-    detailRows.push([
+    const pct  =target>0?(mtdTk/target*100):0;
+
+    const row=wsDetail.addRow([
       fmtDate(r.date), r.code, item?.name||'-',
       target, targetRp, targetCrt,
       r.hi||0, r.hiRp||0, fmtCP(hiCP),
       mtdTk, mtdRp, fmtCP(mtdCP),
-      pct+'%',
+      pct/100,
       fmtStok(r.stok)
     ]);
+    const bgArgb = idx%2===0 ? COL.rowA : COL.rowB;
+    row.eachCell((c,colNum)=>{
+      c.border=allBorders;
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bgArgb}};
+      c.alignment={vertical:'middle',horizontal: colNum<=3?'left':'center'};
+      if([4,7,10].includes(colNum)) c.numFmt='#,##0';
+      if([5,8,11].includes(colNum)){ c.numFmt='"Rp"#,##0'; c.font={color:{argb:COL.green}}; }
+      if([6,9,12].includes(colNum)) c.font={color:{argb:COL.orange}};
+      if(colNum===13){ c.numFmt='0.0%'; c.font={bold:true,color:{argb:COL.red}}; }
+      if(colNum===14 && c.value==='KOSONG'){ c.font={bold:true,color:{argb:COL.red}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.redBg}}; }
+    });
   });
-  const wsDetail=XLSX.utils.aoa_to_sheet(detailRows);
-  wsDetail['!cols']=detailHead.map(()=>({wch:16}));
-  XLSX.utils.book_append_sheet(wb, wsDetail, 'Detail Per Salesman');
+  wsDetail.autoFilter={from:{row:3,column:1},to:{row:3,column:detailHead.length}};
 
   // ── SHEET 2: TOTAL REKAP SUPERVISOR (per item, seluruh salesman) ──
+  const wsTotal=wb.addWorksheet('Total Rekap Supervisor',{views:[{state:'frozen',ySplit:4}]});
   const totalHead=['Item','Target (tk)','Target (Rp)','Target (Carton)',
     'Total Hi (tk)','Total Hi (Rp)','Total Hi (Carton-Pcs)',
     'Total MTD (tk)','Total MTD (Rp)','Total MTD (Carton-Pcs)','Pencapaian (%)','Sisa Stok Terakhir (di Gudang)'];
-  const totalRows=[totalHead];
+  wsTotal.columns=totalHead.map((h,i)=>({width: i===0?22:18}));
+  styleTitleRows(wsTotal, totalHead.length);
+  wsTotal.addRow([]);
+  const hRowT=wsTotal.addRow(totalHead);
+  styleHeaderRow(hRowT);
 
   const perItem={};
   reps.forEach(r=>{
@@ -1202,7 +1268,7 @@ function exportExcelSuper(){
   });
   const sum=(arr,f)=>arr.reduce((s,r)=>s+(r[f]||0),0);
 
-  Object.values(perItem).forEach(item=>{
+  Object.values(perItem).forEach((item,idx)=>{
     const codes=[...new Set(item.reps.map(r=>r.code))];
     const tgt=(map)=>codes.reduce((s,c)=>s+(parseFloat(map?.[c+'_'+item.id])||0),0);
     const totalTarget=tgt(D.targets);
@@ -1211,7 +1277,7 @@ function exportExcelSuper(){
 
     const hi  =sum(item.reps,'hi');
     const hiRp=sum(item.reps,'hiRp');
-    const pct =totalTarget>0?(hi/totalTarget*100).toFixed(1):'0.0';
+    const pct =totalTarget>0?(hi/totalTarget):0;
 
     const refIsi=getRefIsi(item.id);
     const aggCP=(arr)=>{
@@ -1227,20 +1293,35 @@ function exportExcelSuper(){
     const hiCP=aggCP(item.reps);
     const latestStok=item.reps.slice().sort((a,b)=>(a.date+a.ts).localeCompare(b.date+b.ts)).pop();
 
-    totalRows.push([
+    const row=wsTotal.addRow([
       item.name, totalTarget, totalRp, totalCrt,
       hi, hiRp, fmtCP(hiCP),
       hi, hiRp, fmtCP(hiCP),
-      pct+'%',
+      pct,
       fmtStok(latestStok?.stok)
     ]);
+    const bgArgb = idx%2===0 ? COL.rowA : COL.rowB;
+    row.eachCell((c,colNum)=>{
+      c.border=allBorders;
+      c.fill={type:'pattern',pattern:'solid',fgColor:{argb:bgArgb}};
+      c.alignment={vertical:'middle',horizontal: colNum===1?'left':'center'};
+      if(colNum===1) c.font={bold:true};
+      if([2,5,8].includes(colNum)) c.numFmt='#,##0';
+      if([3,6,9].includes(colNum)){ c.numFmt='"Rp"#,##0'; c.font={color:{argb:COL.green}}; }
+      if([4,7,10].includes(colNum)) c.font={color:{argb:COL.orange}};
+      if(colNum===11){ c.numFmt='0.0%'; c.font={bold:true,color:{argb:COL.red},size:12}; }
+      if(colNum===12 && c.value==='KOSONG'){ c.font={bold:true,color:{argb:COL.red}}; c.fill={type:'pattern',pattern:'solid',fgColor:{argb:COL.redBg}}; }
+    });
   });
-  const wsTotal=XLSX.utils.aoa_to_sheet(totalRows);
-  wsTotal['!cols']=totalHead.map(()=>({wch:18}));
-  XLSX.utils.book_append_sheet(wb, wsTotal, 'Total Rekap Supervisor');
+  wsTotal.autoFilter={from:{row:3,column:1},to:{row:3,column:totalHead.length}};
 
+  const buf=await wb.xlsx.writeBuffer();
+  const blob=new Blob([buf],{type:'application/octet-stream'});
+  const url=URL.createObjectURL(blob);
   const fname='Laporan_Distribusi_'+ds+(de!==ds?'_sd_'+de:'')+'.xlsx';
-  XLSX.writeFile(wb, fname);
+  const a=document.createElement('a');
+  a.href=url; a.download=fname; document.body.appendChild(a); a.click();
+  document.body.removeChild(a); URL.revokeObjectURL(url);
   toast('Export Excel berhasil!');
 }
 
